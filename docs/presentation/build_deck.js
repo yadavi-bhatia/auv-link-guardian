@@ -90,7 +90,8 @@ const chartBase = () => ({
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 5.25, w: 2.0, h: 0.45, rectRadius: 0.22, fill: { color: PANEL2 }, line: { type: "none" }, objectName: `tag-${i}` });
     txt(s, t, { x, y: 5.25, w: 2.0, h: 0.45, fontSize: 12, align: "center", valign: "middle", color: C.background2, objectName: `tag-${i}-text` });
   });
-  txt(s, "ML Course Project  ·  December 2026", { x: 0.7, y: 6.6, w: 6, h: 0.35, fontSize: 13, color: C.accent6, objectName: "footer-course" });
+  txt(s, "Mohammed Umar (1MS24AD041)  ·  Rishi Bhattacharjee (1MS24AD051)  ·  Syed Zainuddin (1MS24AD063)  ·  Yadavi Bhatia (1MS24AD066)", { x: 0.7, y: 6.05, w: 12, h: 0.35, fontSize: 13, color: C.background2, objectName: "team" });
+  txt(s, "Machine Learning AD51  ·  Dept. of AI and Data Science, Ramaiah Institute of Technology  ·  Guide: Dr. Sowmya BJ  ·  Sept–Dec 2026", { x: 0.7, y: 6.5, w: 12, h: 0.35, fontSize: 12, color: C.accent6, objectName: "footer-course" });
   s.addImage({ path: "img/ocean.png", x: 7.45, y: 1.35, w: 5.3, h: 5.3 * 472 / 732, objectName: "hero-ocean",
     shadow: { type: "outer", color: "000000", blur: 12, offset: 4, angle: 90, opacity: 0.5 } });
   txt(s, "Live system: the time-sensitive model flags HIGH LOSS RISK minutes into a building storm", { x: 7.45, y: 4.95, w: 5.3, h: 0.5, fontSize: 11, italic: true, color: C.accent6, objectName: "hero-caption" });
@@ -378,6 +379,42 @@ const chartBase = () => ({
   });
   s.addNotes("Full table: KNN static 38 s mean lead, 25% warned >=30 s, 0.71 FA/h, macro-F1 0.615. KNN time-sensitive 53 s, 40%, 0.51, 0.606. SVM static 24 s, 16%, 0.53, 0.624. SVM time-sensitive 55 s, 46%, 0.46, 0.696. Gradient-boosted trees 66 s, 56%, 0.56, 0.742. Spark LR 35 s, 31%, 0.31, 0.673. The time-sensitive gains are significant: bootstrap confidence intervals exclude zero. Note the trees are best overall; next slide explains why.");
 
+  // ================================================================== 11. CONFUSION MATRIX
+  s = pres.addSlide({ masterName: "Content Dark", sectionTitle: "Evaluation and Results" });
+  s.addText("Confusion matrix: where the SVM gets it right and wrong", { placeholder: "title" });
+  const CM = {
+    "SVM static (α = 1)": [[1572570, 102761, 10], [10312, 189789, 6037], [126, 31423, 4391]],
+    "SVM time-sensitive (α = 0.6)": [[1571077, 104259, 5], [5587, 192272, 8279], [37, 25058, 10845]],
+  };
+  const mix = (p) => { // blend panel -> teal by share p (0..1)
+    const a = [0x0F, 0x23, 0x40], b = [0x3E, 0xE0, 0xCF], t = Math.sqrt(p);
+    return a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join("").toUpperCase();
+  };
+  const cls = ["STABLE", "DEGRADED", "HIGH RISK"];
+  Object.entries(CM).forEach(([name, m], k) => {
+    const x0 = 0.6 + k * 6.25;
+    txt(s, name, { x: x0, y: 1.4, w: 5.9, h: 0.4, fontSize: 17, bold: true, color: k ? C.accent1 : C.background2, objectName: `cm-${k}-title` });
+    const rowsT = [[{ text: "True ↓  /  Predicted →", options: { fontSize: 10.5, color: MUTED, fill: { color: "081627" } } },
+      ...cls.map((c) => ({ text: c, options: { bold: true, fontSize: 11, color: MUTED, align: "center", fill: { color: "081627" } } }))]];
+    m.forEach((r, i) => {
+      const tot = r.reduce((a, b) => a + b, 0);
+      rowsT.push([{ text: cls[i], options: { bold: true, fontSize: 12, color: "E6F1FF", fill: { color: "081627" } } },
+        ...r.map((v, j) => { const p = v / tot; return { text: (p * 100).toFixed(1) + " %", options: {
+          bold: i === j, fontSize: 14, align: "center", color: p > 0.45 ? "06121F" : "E6F1FF", fill: { color: mix(p) } } }; })]);
+    });
+    s.addTable(rowsT, { x: x0, y: 1.9, w: 5.9, colW: [1.9, 1.33, 1.33, 1.34], rowH: 0.62, valign: "middle",
+      border: { type: "solid", color: GRID, pt: 0.75 }, objectName: `cm-${k}-table` });
+  });
+  txt(s, "Row-normalised over 2.16 M test seconds (each row sums to 100 %), at the alert threshold tuned for ≤ 0.5 false alarms per hour", { x: 0.6, y: 4.5, w: 12.1, h: 0.35, fontSize: 12, italic: true, color: C.accent6, objectName: "cm-caption" });
+  const cmIns = [["12 % → 30 %", "High-risk recall per second"], ["42 % → 57 %", "High-risk precision"], ["126 → 37 s", "High-risk seconds called STABLE (the dangerous error)"], ["0.62 → 0.70", "Macro F1 over the three classes"]];
+  cmIns.forEach(([v, l], i) => {
+    const x = 0.6 + i * 3.08;
+    card(s, x, 5.05, 2.9, 1.6, `cmins-${i}`, PANEL2);
+    txt(s, v, { x: x + 0.2, y: 5.2, w: 2.6, h: 0.6, fontSize: 24, bold: true, color: C.accent1, fontFace: THEME.headFontFace, objectName: `cmins-${i}-v` });
+    txt(s, l, { x: x + 0.2, y: 5.85, w: 2.6, h: 0.7, fontSize: 13, objectName: `cmins-${i}-l` });
+  });
+  s.addNotes("Rows are the true class, columns the predicted class, each row as a percentage. Read the bottom row: of all seconds that really were high risk, the static SVM calls only 12% high risk; the time-sensitive SVM calls 30%. Most of the rest are called DEGRADED, a neighbouring class, which still triggers MONITOR. The dangerous error, high risk called STABLE, drops from 126 seconds to 37. Per-second recall looks low because the threshold is set for very few false alarms; the event-level lead time on the previous slide is the operational metric.");
+
   // ================================================================== 11. ANALYSIS
   s = pres.addSlide({ masterName: "Content Dark", sectionTitle: "Evaluation and Results" });
   s.addText("What drives the gain: the rate of deterioration", { placeholder: "title" });
@@ -430,6 +467,33 @@ const chartBase = () => ({
       { x: 8.1, y: y + 0.55, w: 4.45, h: 1.8, fontSize: 13, paraSpaceAfter: 4, objectName: `concl-${i}-pts` });
   });
   s.addNotes("Switch to the live demo here (localhost:8000, North Atlantic, storm at minute 12, Launch, 60x speed; pause at minute 28). If the demo fails, play docs/demo_backup.mp4. Close with the three conclusions, then be upfront about limitations: simulated telemetry, heuristic refraction, no seasons, deep water only. Next steps: validate on real logs, add Bellhop ray tracing and sequence models.");
+
+  // ================================================================== 14. REFERENCES
+  s = pres.addSlide({ masterName: "Content Dark", sectionTitle: "Demo and Conclusion" });
+  s.addText("References", { placeholder: "title" });
+  const refs = [
+    "Cortes & Vapnik, Support-vector networks, Machine Learning 20(3), 1995",
+    "Rahimi & Recht, Random features for large-scale kernel machines, NIPS 2007",
+    "Gönen & Alpaydın, Multiple kernel learning algorithms, JMLR 12, 2011",
+    "Cover & Hart, Nearest neighbor pattern classification, IEEE Trans. IT 13(1), 1967",
+    "Dudani, The distance-weighted k-nearest-neighbor rule, IEEE Trans. SMC 6(4), 1976",
+    "Malkov & Yashunin, HNSW approximate nearest-neighbour search, IEEE TPAMI 42(4), 2020",
+    "Johnson, Douze & Jégou, Billion-scale similarity search with GPUs (FAISS), IEEE Trans. Big Data 7(3), 2021",
+    "Ke et al., LightGBM: a highly efficient gradient boosting decision tree, NeurIPS 2017",
+    "Zaharia et al., Apache Spark: a unified engine for big data processing, CACM 59(11), 2016",
+    "Meng et al., MLlib: Machine learning in Apache Spark, JMLR 17(34), 2016",
+    "Stojanovic & Preisig, Underwater acoustic communication channels, IEEE Comm. Mag. 47(1), 2009",
+    "Akyildiz, Pompili & Melodia, Underwater acoustic sensor networks, Ad Hoc Networks 3(3), 2005",
+    "Mackenzie, Nine-term equation for sound speed in the oceans, JASA 70(3), 1981",
+    "Ainslie & McColm, Simplified formula for absorption in sea water, JASA 103(3), 1998",
+    "Wenz, Acoustic ambient noise in the ocean: spectra and sources, JASA 34(12), 1962",
+    "Locarnini et al. / Reagan et al., World Ocean Atlas 2023, NOAA Atlas NESDIS 89–90, 2024",
+  ];
+  [refs.slice(0, 8), refs.slice(8)].forEach((col, k) => {
+    txt(s, col.map((r, i) => ({ text: `[${k * 8 + i + 1}]  ${r}`, options: { breakLine: i < col.length - 1 } })),
+      { x: 0.6 + k * 6.2, y: 1.5, w: 5.9, h: 5.2, fontSize: 13, color: C.background2, paraSpaceAfter: 9, objectName: `refs-${k}` });
+  });
+  s.addNotes("Key references. The full list with volumes and pages is in the project report. Thank the audience and invite questions.");
 
   await pres.writeFile({ fileName: "AUV_Link_Guardian.pptx" });
   await applyTheme("AUV_Link_Guardian.pptx", THEME);

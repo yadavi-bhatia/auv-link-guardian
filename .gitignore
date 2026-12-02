@@ -16,3 +16,4 @@ derby.log
 reports/*.log
 .video-tmp/
 docs/presentation/node_modules/
+~$*
