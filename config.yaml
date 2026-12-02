@@ -1,0 +1,46 @@
+# Single source of truth for every pipeline stage.
+
+disk_budget_gb: 10.0          # hard cap for the whole project folder (+ Java install)
+
+spark:
+  master: "local[*]"
+  driver_memory: "3g"         # 8 GB Mac: leave room for the OS
+  shuffle_partitions: 64
+  generate_partitions: 64
+
+data:
+  n_missions: 8000            # 8000 x 3600 s = 28.8M rows
+  mission_seconds: 3600
+  seed: 7
+  split: {train: 0.70, val: 0.15, test: 0.15}
+  max_profile_depth_m: 2000
+
+acoustics:
+  freq_khz: 12.0              # carrier of a typical mid-frequency acoustic modem
+  bandwidth_hz: 4000
+  source_level_db: 165.0      # dB re 1 uPa @ 1 m (calibrated: ~50% of missions see a loss)
+  spreading_k: 1.5            # practical spreading
+  station_depth_m: 10.0       # transducer under the surface buoy / ship
+  ph: 8.0
+  shadow_max_db: 12.0         # refraction / multipath penalty across sound-speed contrast
+  fading_std_db: 2.0
+  fading_rho: 0.95
+
+labels:
+  loss_snr_db: 5.0            # below this the modem cannot decode
+  loss_min_seconds: 10        # outage must last this long to count as a loss event
+  loss_merge_gap_s: 60        # a recovery shorter than this is part of the same outage
+  degraded_snr_db: 12.0
+  high_risk_horizon_s: 60     # class 2 if loss expected within this many seconds
+  degraded_horizon_s: 180     # class 1 if loss expected within this many seconds
+
+features:
+  slope_windows: [10, 30, 60, 120]
+
+model:
+  train_rows: 600000          # rows sampled from train missions for the in-memory models
+  val_missions: 300
+  test_missions: 600
+  alert_persistence_s: 3
+  false_alarm_horizon_s: 300  # an alert this far ahead of any loss counts as false
+  target_false_alarms_per_hour: 0.5

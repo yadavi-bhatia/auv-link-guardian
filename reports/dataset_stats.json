@@ -1,0 +1,42 @@
+{
+  "rows": 28800000,
+  "by_split": [
+    {
+      "split": "test",
+      "rows": 4320000,
+      "missions": 1200,
+      "loss_events": 1195,
+      "outage_share": 0.10997
+    },
+    {
+      "split": "train",
+      "rows": 20163600,
+      "missions": 5601,
+      "loss_events": 5751,
+      "outage_share": 0.10699
+    },
+    {
+      "split": "val",
+      "rows": 4316400,
+      "missions": 1199,
+      "loss_events": 1272,
+      "outage_share": 0.10823
+    }
+  ],
+  "labels": {
+    "-1": 3099481,
+    "0": 22135098,
+    "1": 3072909,
+    "2": 492512
+  },
+  "per_mission": {
+    "frac_missions_with_loss": 0.470625,
+    "mean_max_range_km": 4.740001977391541,
+    "mean_end_battery": 41.45681248827186
+  },
+  "distinct_ocean_locations": 7185,
+  "parquet_gb": {
+    "raw": 1.391,
+    "features": 3.474
+  }
+}

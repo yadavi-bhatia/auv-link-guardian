@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUV Link Guardian</title>
+<script src="/static/plotly.min.js"></script>
+<style>
+:root{
+  --bg:#050f1c; --bg2:#0a1a2d; --panel:#0e2138; --panel2:#12294a; --line:#1d3a5f;
+  --text:#e6f1ff; --muted:#8aa4c4; --accent:#3ee0cf; --accent2:#5aa9ff;
+  --ok:#3ddc97; --warn:#ffb547; --bad:#ff5a5f; --lost:#b0123a; --relay:#5aa9ff;
+  --radius:14px; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%, #0f3157 0%, transparent 60%), var(--bg);
+  color:var(--text);font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif}
+a{color:var(--accent)}
+nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:28px;padding:14px 28px;
+  background:rgba(5,15,28,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:.2px}
+.brand svg{width:28px;height:28px}
+nav .links{display:flex;gap:22px;margin-left:auto}
+nav .links a{color:var(--muted);text-decoration:none;font-weight:550}
+nav .links a:hover{color:var(--text)}
+.wrap{max-width:1440px;margin:0 auto;padding:0 28px}
+.hero{padding:44px 0 18px;display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:center}
+.hero h1{font-size:42px;line-height:1.1;margin:0 0 14px;letter-spacing:-.5px}
+.hero h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);font-size:17px;margin:0;max-width:640px}
+.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.chip{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.chip b{display:block;font-size:26px;letter-spacing:-.5px}
+.chip span{color:var(--muted);font-size:13px}
+section{padding:26px 0}
+h2{font-size:26px;margin:0 0 4px;letter-spacing:-.3px}
+.sub{color:var(--muted);margin:0 0 18px}
+.panel{background:linear-gradient(180deg,var(--panel),#0b1c31);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.mc{display:grid;grid-template-columns:290px 1fr 330px;gap:16px;align-items:start}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);font-weight:650;margin:14px 0 8px}
+.label:first-child{margin-top:0}
+.locs{display:grid;gap:6px}
+.loc{all:unset;cursor:pointer;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0b1b2f}
+.loc b{display:block;font-size:14px}.loc span{font-size:12px;color:var(--muted)}
+.loc.on{border-color:var(--accent);background:#0d2b3b;box-shadow:0 0 0 1px var(--accent) inset}
+.ev{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:#0b1b2f}
+.ev label{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.ev .row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}
+.ev.off .row{opacity:.35;pointer-events:none}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font-family:var(--mono);color:var(--text);min-width:58px;text-align:right;white-space:nowrap}
+.seg{display:flex;background:#0b1b2f;border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{all:unset;flex:1;text-align:center;padding:6px 0;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:650}
+.seg button.on{background:var(--panel2);color:var(--text)}
+.btn{all:unset;cursor:pointer;display:block;text-align:center;padding:12px;border-radius:12px;font-weight:750;margin-top:14px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));color:#02101c}
+.btn:disabled,.btn.busy{opacity:.6;cursor:wait}
+.stage{position:relative;padding:0;overflow:hidden}
+canvas#sea{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--radius) var(--radius) 0 0}
+.overlay{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none;font-size:12.5px}
+.overlay div{background:rgba(5,15,28,.6);padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.06)}
+.player{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
+.player button{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line)}
+.player .time{font-family:var(--mono);min-width:96px;color:var(--muted)}
+.player select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px}
+.status{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;background:#0b1b2f;border:1px solid var(--line)}
+.ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:5px solid var(--ok);flex:none;transition:.25s}
+.ring i{width:18px;height:18px;border-radius:50%;background:var(--ok);transition:.25s}
+.ring.pulse{animation:pulse 1s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,95,.6)}100%{box-shadow:0 0 0 18px rgba(255,90,95,0)}}
+.status b{font-size:20px;display:block;letter-spacing:.3px}
+.status small{color:var(--muted)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.kv div{background:#0b1b2f;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.kv span{display:block;font-size:11.5px;color:var(--muted)}
+.kv b{font-family:var(--mono);font-size:15px}
+.action{margin-top:10px;border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:#0b1b2f;border-left:6px solid var(--ok)}
+.action b{font-size:16px;letter-spacing:.4px}
+.action p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.batt{margin-top:10px}
+.bar{position:relative;height:12px;border-radius:7px;background:#081627;border:1px solid var(--line);overflow:visible}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.bar em{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--warn)}
+.cmp{margin-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);
+  border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
+.pill{font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#1b3352;color:var(--text)}
+.why{margin-top:10px;font-size:13px;color:var(--muted)}
+.why b{color:var(--text)}
+.charts{display:grid;grid-template-columns:2.2fr 1fr;gap:16px;margin-top:16px}
+.race .ev2{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;margin:10px 0}
+.race .bars div{height:12px;border-radius:6px;margin:3px 0;transition:width .4s}
+.race .bars span{font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.step{position:relative}
+.step .n{font-family:var(--mono);color:var(--accent);font-size:12px}
+.step h4{margin:4px 0 6px;font-size:15px}
+.step p{margin:0;color:var(--muted);font-size:13px}
+.step code{font-size:11.5px;color:#bfe9ff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.formula{font-family:var(--mono);background:#081627;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;color:#cfe8ff;font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+tr.hl td{color:var(--accent);font-weight:700}
+.note{color:var(--muted);font-size:13px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-right:6px}
+.loading{position:absolute;inset:0;display:none;place-items:center;background:rgba(5,15,28,.55);font-weight:650}
+.loading.on{display:grid}
+footer{color:var(--muted);font-size:13px;padding:30px 0 50px;border-top:1px solid var(--line);margin-top:20px}
+@media (max-width:1200px){.mc{grid-template-columns:1fr}.charts,.grid2,.hero{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.wrap{padding:0 16px}nav{padding:12px 16px;gap:12px}nav .links{gap:12px;font-size:13px}.hero h1{font-size:30px}.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" stroke="#3ee0cf" stroke-width="2"/><path d="M6 18c3-3 6-3 10 0s7 3 10 0" stroke="#5aa9ff" stroke-width="2.2" stroke-linecap="round"/><path d="M10 12a8 8 0 0 1 12 0" stroke="#3ee0cf" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="15" r="1.8" fill="#3ee0cf"/></svg>
+    AUV Link Guardian
+  </div>
+  <div class="links"><a href="#mission">Mission control</a><a href="#how">How it works</a><a href="#results">Results</a></div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1>Know the link will drop <span>before it drops.</span></h1>
+      <p>An underwater vehicle talks to its control station through sound. Storms, passing ships, thermoclines, range
+      and a draining battery all erode that link. This system watches <b>how fast</b> signal quality is deteriorating
+      and warns the operator early enough to send the vehicle home or deploy a relay.</p>
+    </div>
+    <div class="chips" id="chips">
+      <div class="chip"><b id="c-rows">28.8 M</b><span>rows of 1 Hz telemetry (Spark)</span></div>
+      <div class="chip"><b id="c-locs">7,185</b><span>real ocean locations (NOAA WOA23)</span></div>
+      <div class="chip"><b id="c-events">8,218</b><span>simulated loss events</span></div>
+      <div class="chip"><b id="c-lead">—</b><span id="c-lead-l">earlier warning vs static model</span></div>
+    </div>
+  </header>
+
+  <!-- ============================== MISSION CONTROL ============================== -->
+  <section id="mission">
+    <h2>Mission control</h2>
+    <p class="sub">Pick an ocean, inject events and launch. The real simulator and trained models run on the backend.</p>
+    <div class="mc">
+      <div class="panel">
+        <div class="label">Ocean</div>
+        <div class="locs" id="locs"></div>
+        <div class="label">Events</div>
+        <div class="ev" id="ev-storm"><label><input type="checkbox" id="storm" checked> Storm builds up</label>
+          <div class="row">at <input type="range" id="storm_min" min="0" max="55" value="12"><span class="val" id="storm_min_v"></span></div></div>
+        <div class="ev off" id="ev-ship"><label><input type="checkbox" id="ship"> Ship passes overhead</label>
+          <div class="row">at <input type="range" id="ship_min" min="0" max="60" value="25"><span class="val" id="ship_min_v"></span></div></div>
+        <div class="ev off" id="ev-dive"><label><input type="checkbox" id="dive"> Dive through thermocline</label>
+          <div class="row">at <input type="range" id="dive_min" min="0" max="55" value="20"><span class="val" id="dive_min_v"></span></div>
+          <div class="row">to <input type="range" id="dive_depth" min="100" max="1000" step="50" value="450"><span class="val" id="dive_depth_v"></span></div></div>
+        <div class="ev off" id="ev-drop"><label><input type="checkbox" id="drop"> Sensor dropout (40 s)</label>
+          <div class="row">at <input type="range" id="drop_min" min="1" max="55" value="18"><span class="val" id="drop_min_v"></span></div></div>
+        <div class="label">Vehicle</div>
+        <div class="row" style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)">battery <input type="range" id="battery" min="10" max="100" value="70"><span class="val" id="battery_v"></span></div>
+        <div class="row" style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)">length <input type="range" id="minutes" min="15" max="60" value="45"><span class="val" id="minutes_v"></span></div>
+        <div class="label">Model family</div>
+        <div class="seg" id="family"><button data-v="knn" class="on">Weighted KNN</button><button data-v="svm">Kernel SVM</button></div>
+        <div class="label">Mission seed</div>
+        <div style="display:flex;gap:8px"><input id="seed" type="number" value="1" min="0" max="99999" style="flex:1;background:#0b1b2f;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px">
+          <button class="seg" style="all:unset;cursor:pointer;padding:8px 12px;border:1px solid var(--line);border-radius:10px" onclick="seed.value=Math.floor(Math.random()*9999)">Random</button></div>
+        <button class="btn" id="launch">Launch mission ▶</button>
+      </div>
+
+      <div>
+      <div class="panel stage">
+        <canvas id="sea"></canvas>
+        <div class="overlay"><div id="ov-loc">—</div><div id="ov-env">—</div></div>
+        <div class="loading" id="loading">Simulating mission and running models…</div>
+        <div class="player">
+          <button id="play" title="Play / pause">▶</button>
+          <span class="time" id="clock">00:00 / 00:00</span>
+          <input type="range" id="scrub" min="0" max="100" value="0" style="flex:1">
+          <select id="speed"><option value="10">10×</option><option value="30" selected>30×</option><option value="60">60×</option><option value="120">120×</option></select>
+        </div>
+      </div>
+    
+      <div class="panel" style="margin-top:12px"><div class="legend"><span><i style="background:#5aa9ff"></i>SNR</span><span><i style="background:var(--bad)"></i>time-sensitive alert</span><span><i style="background:#7d8fa8"></i>static alert</span><span><i style="background:var(--lost)"></i>actual outage</span></div><div id="chart" style="height:260px"></div></div>
+      <div class="panel race" style="margin-top:12px"><div class="label">Warning race</div><div class="note" id="race-note">Losses appear here as they happen: how many seconds of warning each model gave.</div><div id="race"></div></div>
+    
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="label">Time-sensitive model</div>
+          <div class="status"><div class="ring" id="ring"><i></i></div><div><b id="st">—</b><small id="st-sub">—</small></div></div>
+          <div class="kv">
+            <div><span>Predicted time to loss</span><b id="ttl">—</b></div>
+            <div><span>SNR trend (60 s)</span><b id="trend">—</b></div>
+          </div>
+          <div class="action" id="action"><b id="act">—</b><p id="reason">—</p></div>
+          <div class="batt"><div class="label" style="margin:10px 0 6px">Battery <span id="batt-txt" style="float:right;text-transform:none;letter-spacing:0"></span></div>
+            <div class="bar"><i id="batt-fill"></i><em id="batt-need"></em></div></div>
+          <div class="cmp"><span>Static model (snapshot only)</span><span class="pill" id="static">—</span></div>
+          <div class="why" id="why"></div>
+        </div>
+        <div class="panel" style="margin-top:12px">
+          <div class="label">Sensors</div>
+          <div class="kv" id="sensors"></div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ============================== HOW IT WORKS ============================== -->
+  <section id="how">
+    <h2>How it works</h2>
+    <p class="sub">From real ocean data to a recommendation, in five stages.</p>
+    <div class="steps">
+      <div class="panel step"><div class="n">01 · DATA</div><h4>Real ocean</h4><p>NOAA World Ocean Atlas 2023 temperature and salinity profiles at 38k ocean columns. Each mission sits in one real column.</p></div>
+      <div class="panel step"><div class="n">02 · SPARK</div><h4>Simulate at scale</h4><p>8,000 missions × 3,600 s = 28.8 M rows of telemetry generated in parallel. <code>mapInPandas</code></p></div>
+      <div class="panel step"><div class="n">03 · SPARK</div><h4>Features + labels</h4><p>Per mission: slopes, acceleration, volatility, time-to-threshold. Labels look into the future. <code>applyInPandas</code></p></div>
+      <div class="panel step"><div class="n">04 · ML</div><h4>Time-sensitive models</h4><p>Composite-kernel SVM and urgency-weighted KNN, compared with static versions at the same false-alarm rate.</p></div>
+      <div class="panel step"><div class="n">05 · DECIDE</div><h4>Return or relay</h4><p>Risk + battery needed to get home → CONTINUE, MONITOR, DEPLOY RELAY or RETURN TO STATION.</p></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="label">Same SNR now, different future</div>
+        <div id="explain" style="height:230px"></div>
+        <p class="note">Both links read <b>15 dB</b> right now. A static model sees one point and gives both the same answer.
+        The time-sensitive models also see the trend block (slopes over 10–120 s, acceleration, volatility, noise and range rates),
+        so the falling link (red) is flagged while the steady one (green) is not.</p>
+      </div>
+      <div class="panel">
+        <div class="label">Physics: the sonar equation</div>
+        <div class="formula">SNR = SL − TL − NL</div>
+        <table>
+          <tr><th>Term</th><th style="text-align:left">Model</th><th style="text-align:left">Your inputs</th></tr>
+          <tr><td>SL source level</td><td style="text-align:left">165 dB, sags below 30 % charge</td><td style="text-align:left">battery level</td></tr>
+          <tr><td>TL transmission loss</td><td style="text-align:left">15·log r + α·r + refraction</td><td style="text-align:left">distance, depth, temperature, salinity</td></tr>
+          <tr><td>α absorption</td><td style="text-align:left">Ainslie–McColm</td><td style="text-align:left">temperature, salinity, depth</td></tr>
+          <tr><td>c sound speed</td><td style="text-align:left">Mackenzie (1981)</td><td style="text-align:left">temperature, salinity, depth</td></tr>
+          <tr><td>NL noise level</td><td style="text-align:left">Wenz / Coates curves</td><td style="text-align:left">background noise (wind, ships)</td></tr>
+        </table>
+      </div>
+      <div class="panel">
+        <div class="label">ML innovation</div>
+        <p style="margin:0 0 6px"><b>Time-sensitive SVM</b> — a sum of two RBF kernels, approximated with random Fourier features so a linear SVM trains on hundreds of thousands of rows:</p>
+        <div class="formula">K(a,b) = α·K<sub>state</sub>(a,b) + (1−α)·K<sub>trend</sub>(a,b)</div>
+        <p style="margin:10px 0 6px"><b>Time-sensitive weighted KNN</b> — neighbours searched in the same composite metric (FAISS HNSW); past situations that were closer to a loss vote louder:</p>
+        <div class="formula">w<sub>j</sub> = e<sup>−d<sub>j</sub>/h</sup> · (1 + γ·e<sup>−ttl<sub>j</sub>/τ</sup>)</div>
+        <p class="note">The neighbours' recorded time-to-loss also gives the countdown on the dashboard.
+        <b>What the ablation shows:</b> almost all of the gain comes from the trend block (α &lt; 1). Urgency weighting (γ) helped at
+        α = 0.4 but not at α = 0.6, so the selected KNN uses γ = 0.</p>
+      </div>
+      <div class="panel">
+        <div class="label">Evaluation that cannot cheat</div>
+        <p style="margin:0" class="note">• Split <b>by mission</b>, never by row — neighbouring seconds are nearly identical.<br>
+        • Labels are <b>forecasts</b>: HIGH LOSS RISK = loss within 60 s; DEGRADED = within 180 s or SNR &lt; 12 dB.<br>
+        • Every model's alert threshold is tuned on validation missions to the <b>same false-alarm budget</b>
+        (<span id="fa-target">0.5</span>/hour). Lead time is then measured on unseen test missions, so no model can win by simply alerting more.<br>
+        • Features are causal (unit-tested): changing the future never changes a past feature.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== RESULTS ============================== -->
+  <section id="results">
+    <h2>Results</h2>
+    <p class="sub" id="res-sub">Unseen test missions, matched false-alarm rate.</p>
+    <div class="grid2" style="margin-top:0">
+      <div class="panel"><div class="label">Mean warning lead time before a loss (s)</div><div id="leadchart" style="height:320px"></div></div>
+      <div class="panel"><div class="label">Losses warned at least 30 s ahead (%)</div><div id="warnchart" style="height:320px"></div></div>
+    </div>
+    <div class="panel" style="margin-top:16px;overflow-x:auto"><div class="label">All models</div><table id="restable"></table></div>
+    <div class="panel" style="margin-top:16px;overflow-x:auto"><div class="label">Ablation on validation missions</div><table id="ablation"></table>
+      <p class="note">α = weight on the current state vs the trend (α = 1 is a static model). γ = urgency weighting of KNN votes.</p></div>
+    <div class="grid2" id="analysis-wrap" style="display:none">
+      <div class="panel" style="overflow-x:auto"><div class="label">Which losses can be predicted? (test missions, by cause)</div><table id="bycause"></table>
+        <p class="note">Sudden events (a ship passing close by, deep fades) give little warning to any model; slow ones (storms building, range, battery) are where trend-awareness pays off.</p></div>
+      <div class="panel"><div class="label">Is the gain real? Is it real-time?</div><table id="boot"></table>
+        <p class="note">95 % confidence intervals from a paired bootstrap over whole test missions (2,000 resamples).</p>
+        <table id="latency" style="margin-top:10px"></table></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><div class="label">Big data</div><table id="bigdata"></table></div>
+      <div class="panel"><div class="label">Honest limitations</div><p class="note" style="margin:0">
+        • Telemetry is simulated; ocean conditions are real (WOA23) and acoustics use published empirical formulas, but refraction is a heuristic rather than full ray tracing (Bellhop).<br>
+        • No large public dataset of real AUV modem logs exists; validating on sea-trial logs is the next step.<br>
+        • WOA23 annual climatology: seasonal variation is not modelled.</p></div>
+    </div>
+  </section>
+  <footer>AUV Link Guardian · Spark · scikit-learn · FAISS · FastAPI · NOAA World Ocean Atlas 2023</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const COL = {0:'#3ddc97',1:'#ffb547',2:'#ff5a5f',lost:'#b0123a'};
+const NAMES = {0:'STABLE',1:'DEGRADED',2:'HIGH LOSS RISK'};
+const ACT = {CONTINUE:'#3ddc97',MONITOR:'#ffb547',DEPLOY_RELAY:'#5aa9ff',RETURN_TO_STATION:'#ff5a5f',AUTONOMOUS_RETURN:'#c77dff'};
+const PL = {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#8aa4c4',size:12},
+  margin:{l:44,r:12,t:10,b:36},xaxis:{gridcolor:'#16314f',zeroline:false},yaxis:{gridcolor:'#16314f',zeroline:false}};
+const CFGP = {displayModeBar:false,responsive:true};
+let D=null, idx=0, fidx=0, playing=false, last=0, family='knn', loc='atlantic', META=null;
+
+// ---------- controls ----------
+const fmtMin = v => `${v} min`;
+[['drop_min',fmtMin],['storm_min',fmtMin],['ship_min',fmtMin],['dive_min',fmtMin],['dive_depth',v=>`${v} m`],['battery',v=>`${v}%`],['minutes',fmtMin]]
+  .forEach(([id,f])=>{const u=()=>$(id+'_v').textContent=f($(id).value);$(id).oninput=u;u();});
+['storm','ship','dive','drop'].forEach(k=>{$(k).onchange=()=>$('ev-'+k).classList.toggle('off',!$(k).checked)});
+document.querySelectorAll('#family button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#family button').forEach(x=>x.classList.remove('on'));b.classList.add('on');family=b.dataset.v;});
+$('launch').onclick=launch;
+$('play').onclick=()=>{ if(!D) return; if(idx>=D.t.length-1) idx=fidx=60; playing=!playing; $('play').textContent=playing?'❚❚':'▶'; last=performance.now(); };
+$('scrub').oninput=e=>{ if(!D) return; idx=fidx=+e.target.value; render(true); };
+
+async function loadMeta(){
+  META = await (await fetch('/api/meta')).json();
+  const L=$('locs'); L.innerHTML='';
+  Object.entries(META.locations).forEach(([k,v])=>{
+    const b=document.createElement('button'); b.className='loc'+(k===loc?' on':''); b.innerHTML=`<b>${v.name}</b><span>${v.blurb}</span>`;
+    b.onclick=()=>{loc=k;document.querySelectorAll('.loc').forEach(x=>x.classList.remove('on'));b.classList.add('on');}; L.appendChild(b);});
+  $('fa-target').textContent = META.config.fa_target;
+  renderResults();
+}
+
+async function launch(){
+  $('launch').classList.add('busy'); $('loading').classList.add('on'); playing=false; $('play').textContent='▶';
+  const body={location:loc,seed:+$('seed').value,minutes:+$('minutes').value,battery:+$('battery').value,family,
+    storm_min:$('storm').checked?+$('storm_min').value:null, ship_min:$('ship').checked?+$('ship_min').value:null,
+    dive_min:$('dive').checked?+$('dive_min').value:null, dive_depth:+$('dive_depth').value,
+    dropout_min:$('drop').checked?+$('drop_min').value:null};
+  try{
+    const r=await fetch('/api/scenario',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error(await r.text());
+    D=await r.json(); prep(); idx=fidx=60; $('scrub').max=D.t.length-1; buildChart(); render(true);
+    playing=true; $('play').textContent='❚❚'; last=performance.now();
+  }catch(e){ alertBox('Backend error: '+e.message); }
+  $('launch').classList.remove('busy'); $('loading').classList.remove('on');
+}
+function alertBox(m){ $('ov-loc').textContent=m; }
+
+function prep(){
+  D.lost=D.lost.map(v=>!!v);
+  D.maxDist=Math.max(3,...D.distance)*1.12; D.maxDepth=Math.min(Math.max(250,...D.depth)*1.3, D.meta.bottom_m+60);
+  // thermocline = strongest temperature gradient in view
+  let best=0,bd=null; const P=D.profile;
+  for(let i=1;i<P.depth.length;i++){ if(P.depth[i]>D.maxDepth) break; const g=Math.abs((P.temp[i]-P.temp[i-1])/(P.depth[i]-P.depth[i-1]));
+    if(g>best){best=g;bd=(P.depth[i]+P.depth[i-1])/2;} }
+  D.thermo = best>0.03 ? bd : null;
+  $('ov-loc').textContent=`${D.meta.location} · ${D.meta.lat.toFixed(1)}°, ${D.meta.lon.toFixed(1)}° · seafloor ${Math.round(D.meta.bottom_m).toLocaleString()} m`;
+}
+
+// ---------- canvas ocean cross-section ----------
+const cv=$('sea'), cx=cv.getContext('2d');
+function sizeCanvas(){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; cv.width=r.width*d; cv.height=r.height*d; cx.setTransform(d,0,0,d,0,0); }
+addEventListener('resize',sizeCanvas); sizeCanvas();
+function tempColor(t,tmin,tmax){ const u=Math.max(0,Math.min(1,(t-tmin)/Math.max(tmax-tmin,1)));
+  const a=[7,26,46], b=[23,112,140]; return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*u)).join(',')})`; }
+
+function drawSea(now){
+  const W=cv.clientWidth,H=cv.clientHeight, top=H*0.2;
+  cx.clearRect(0,0,W,H);
+  if(!D){ // idle screen
+    const g=cx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0a1f38'); g.addColorStop(1,'#03101e'); cx.fillStyle=g; cx.fillRect(0,0,W,H);
+    cx.fillStyle='#8aa4c4'; cx.font='600 16px system-ui'; cx.textAlign='center'; cx.fillText('Choose an ocean and press “Launch mission”',W/2,H/2); cx.textAlign='left'; return; }
+  const i=idx, X=km=>40+(km+0.15)/(D.maxDist+0.15)*(W-70), Y=m=>top+m/D.maxDepth*(H-top-14);
+  const wind=D.wind[i], storm=Math.max(0,Math.min(1,(wind-8)/12));
+  // sky
+  const sky=cx.createLinearGradient(0,0,0,top); sky.addColorStop(0,storm>0.3?'#1b2230':'#0c2340'); sky.addColorStop(1,storm>0.3?'#2a3446':'#16406b');
+  cx.fillStyle=sky; cx.fillRect(0,0,W,top);
+  if(storm>0.05){ cx.strokeStyle=`rgba(180,200,230,${0.25*storm})`; cx.lineWidth=1; for(let k=0;k<70*storm;k++){ const x=(k*97+now*0.25)%W, y=(k*53+now*0.6)%top; cx.beginPath(); cx.moveTo(x,y); cx.lineTo(x-4,y+10); cx.stroke(); }
+    cx.fillStyle=`rgba(60,70,90,${0.6*storm})`; for(let k=0;k<5;k++){ const x=(k*W/4+now*0.02)%(W+200)-100; cx.beginPath(); cx.ellipse(x,top*0.28,90,22,0,0,7); cx.fill(); } }
+  // water with real temperature layering
+  const P=D.profile, tv=P.temp.filter((_,k)=>P.depth[k]<=D.maxDepth), tmin=Math.min(...tv), tmax=Math.max(...tv);
+  const wg=cx.createLinearGradient(0,top,0,H);
+  P.depth.forEach((d,k)=>{ if(d<=D.maxDepth) wg.addColorStop(Math.min(1,d/D.maxDepth), tempColor(P.temp[k],tmin,tmax)); });
+  cx.fillStyle=wg; cx.fillRect(0,top,W,H-top);
+  // surface waves
+  const amp=2+9*storm; cx.beginPath(); cx.moveTo(0,top);
+  for(let x=0;x<=W;x+=6) cx.lineTo(x, top+Math.sin(x/38+now/420)*amp+Math.sin(x/13+now/250)*amp*0.3);
+  cx.lineTo(W,0); cx.lineTo(0,0); cx.closePath(); cx.fillStyle=sky; cx.fill();
+  cx.strokeStyle='rgba(160,220,255,.5)'; cx.lineWidth=1.5; cx.beginPath();
+  for(let x=0;x<=W;x+=6) cx.lineTo(x, top+Math.sin(x/38+now/420)*amp+Math.sin(x/13+now/250)*amp*0.3); cx.stroke();
+  // thermocline
+  if(D.thermo){ cx.setLineDash([6,6]); cx.strokeStyle='rgba(255,181,71,.55)'; cx.beginPath(); cx.moveTo(0,Y(D.thermo)); cx.lineTo(W,Y(D.thermo)); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle='rgba(255,181,71,.85)'; cx.font='600 11px system-ui'; cx.fillText(`THERMOCLINE ~${Math.round(D.thermo)} m`, W-150, Y(D.thermo)-6); }
+  // seafloor
+  if(D.meta.bottom_m < D.maxDepth){ cx.fillStyle='#2a2117'; cx.fillRect(0,Y(D.meta.bottom_m),W,H); }
+  // depth grid labels
+  cx.fillStyle='rgba(200,225,255,.45)'; cx.font='11px system-ui';
+  [0.25,0.5,0.75,1].forEach(f=>{ const m=Math.round(D.maxDepth*f/50)*50; cx.fillText(`${m} m`,6,Y(m)-2); });
+  for(let k=1;k<=Math.floor(D.maxDist);k++){ if(k%2==0||D.maxDist<6) cx.fillText(`${k} km`,X(k)-12,H-4); }
+  // ship
+  if(D.ship_db[i]>2){ const sx=X(D.distance[i])+ (i%600-300)*0.15; cx.fillStyle='#c9d6e8'; const sy=top-6;
+    cx.beginPath(); cx.moveTo(sx-34,sy); cx.lineTo(sx+30,sy); cx.lineTo(sx+22,sy+10); cx.lineTo(sx-28,sy+10); cx.closePath(); cx.fill(); cx.fillRect(sx-8,sy-12,16,12);
+    cx.fillStyle='#ffb547'; cx.font='600 11px system-ui'; cx.fillText(`ship noise +${D.ship_db[i].toFixed(0)} dB`, sx-40, sy-18);
+    for(let r=1;r<=3;r++){ cx.strokeStyle=`rgba(255,181,71,${0.35/r})`; cx.beginPath(); cx.arc(sx,sy+12,(now/12%40)+r*18,0.1*Math.PI,0.9*Math.PI); cx.stroke(); } }
+  // station buoy
+  const bx=X(0), by=top; cx.strokeStyle='#cfe3ff'; cx.lineWidth=2; cx.beginPath(); cx.moveTo(bx,by); cx.lineTo(bx,Y(10)); cx.stroke();
+  cx.fillStyle='#ffb547'; cx.beginPath(); cx.moveTo(bx-12,by+2); cx.lineTo(bx+12,by+2); cx.lineTo(bx+7,by-12); cx.lineTo(bx-7,by-12); cx.closePath(); cx.fill();
+  cx.fillStyle=(Math.floor(now/500)%2)?'#3ee0cf':'#0b5d57'; cx.beginPath(); cx.arc(bx,by-18,3.5,0,7); cx.fill();
+  cx.fillStyle='#cfe3ff'; cx.font='600 11px system-ui'; cx.fillText('STATION',bx+12,by+18);
+  // trail
+  cx.strokeStyle='rgba(90,169,255,.45)'; cx.lineWidth=2; cx.beginPath();
+  for(let k=Math.max(0,i-900);k<=i;k+=5){ const px=X(D.distance[k]),py=Y(D.depth[k]); k===Math.max(0,i-900)?cx.moveTo(px,py):cx.lineTo(px,py);} cx.stroke();
+  // link + pulses
+  const vx=X(D.distance[i]), vy=Y(D.depth[i]), risk=D.ts.pred[i], lost=D.lost[i], c=lost?COL.lost:COL[risk];
+  const q=Math.max(0,Math.min(1,(D.snr[i]-D.meta.loss_db)/25));
+  cx.setLineDash(lost?[3,9]:[10,6]); cx.lineDashOffset=-now/40; cx.strokeStyle=c; cx.globalAlpha=lost?0.6:0.35+0.6*q; cx.lineWidth=2.2;
+  cx.beginPath(); cx.moveTo(vx,vy); cx.lineTo(bx,Y(10)); cx.stroke(); cx.setLineDash([]); cx.globalAlpha=1;
+  if(!lost) for(let r=0;r<3;r++){ const rr=((now/8)+r*45)%140; cx.strokeStyle=c; cx.globalAlpha=(1-rr/140)*(0.25+0.6*q); cx.beginPath(); cx.arc(vx,vy,rr,0,7); cx.stroke(); }
+  cx.globalAlpha=1;
+  if(lost){ cx.fillStyle=COL.lost; cx.font='800 13px system-ui'; cx.fillText('✕ LINK LOST',(vx+bx)/2-30,(vy+Y(10))/2); }
+  // vehicle
+  cx.save(); cx.translate(vx,vy); const dir=i>5&&D.distance[i]<D.distance[i-5]?-1:1; cx.scale(dir,1);
+  cx.fillStyle='#e8f1ff'; cx.beginPath(); cx.ellipse(0,0,20,6.5,0,0,7); cx.fill();
+  cx.fillStyle=c; cx.fillRect(-4,-9,8,4); cx.fillStyle='#9fb3cc'; cx.beginPath(); cx.moveTo(-20,0); cx.lineTo(-27,-6); cx.lineTo(-27,6); cx.closePath(); cx.fill();
+  cx.restore();
+  cx.fillStyle='#e6f1ff'; cx.font='600 11.5px system-ui'; cx.fillText(`${D.distance[i].toFixed(2)} km · ${Math.round(D.depth[i])} m`, vx+14, vy-12);
+}
+
+// ---------- side panel ----------
+function render(force){
+  if(!D) return; const i=idx, risk=D.ts.pred[i], lost=D.lost[i];
+  $('scrub').value=i; const mm=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+  $('clock').textContent=`${mm(i)} / ${mm(D.t.length-1)}`;
+  const c=lost?COL.lost:COL[risk];
+  $('ring').style.borderColor=c; $('ring').querySelector('i').style.background=c; $('ring').classList.toggle('pulse',risk===2||lost);
+  $('st').textContent=lost?'LINK LOST':NAMES[risk]; $('st').style.color=c;
+  $('st-sub').textContent=`SNR ${D.snr[i].toFixed(1)} dB · ${D.ts.name.replaceAll('_',' ')}`;
+  const ttl=D.ts.ttl[i]; $('ttl').textContent=(risk===2&&ttl!=null&&!lost)?`~${Math.round(ttl)} s`:'—'; $('ttl').style.color=risk===2?COL[2]:'';
+  const s=D.slope60[i]; $('trend').textContent=`${s>0?'+':''}${s.toFixed(1)} dB/min`; $('trend').style.color=s<-1?COL[2]:s<-0.3?COL[1]:'';
+  const a=D.action[i]; $('act').textContent=a.replaceAll('_',' '); $('act').style.color=ACT[a]; $('action').style.borderLeftColor=ACT[a]; $('reason').textContent=D.reason[i];
+  $('batt-fill').style.width=`${D.battery[i]}%`; $('batt-need').style.left=`${Math.min(99,D.battery_need[i])}%`;
+  $('batt-txt').textContent=`${D.battery[i].toFixed(0)}% · needs ~${D.battery_need[i].toFixed(0)}% to return`;
+  const sp=D.static.pred[i]; $('static').textContent=NAMES[sp]; $('static').style.background=COL[sp]+'33'; $('static').style.color=COL[sp];
+  const drivers=[]; if(D.wind[i]>12) drivers.push(`storm wind ${D.wind[i].toFixed(0)} m/s`); if(D.ship_db[i]>3) drivers.push(`ship noise +${D.ship_db[i].toFixed(0)} dB`);
+  if(D.shadow_db[i]>4) drivers.push(`thermocline refraction −${D.shadow_db[i].toFixed(0)} dB`); if(D.battery[i]<30) drivers.push('transmit power sagging (low battery)');
+  drivers.push(`range ${D.distance[i].toFixed(1)} km`);
+  if(D.dropout&&i>=D.dropout[0]&&i<D.dropout[1]) drivers.unshift('<span style="color:#c77dff">sensor dropout: holding last good readings</span>');
+  $('why').innerHTML=`<b>What is hurting the link:</b> ${drivers.join(' · ')}`;
+  $('ov-env').textContent=`wind ${D.wind[i].toFixed(1)} m/s · noise ${D.noise[i].toFixed(0)} dB · signal ${D.signal[i].toFixed(0)} dB`;
+  const S=[['Depth',`${D.depth[i].toFixed(0)} m`],['Distance',`${D.distance[i].toFixed(2)} km`],['Temperature',`${D.temp[i].toFixed(2)} °C`],['Salinity',`${D.salinity[i].toFixed(2)} psu`],
+    ['Signal strength',`${D.signal[i].toFixed(1)} dB`],['Background noise',`${D.noise[i].toFixed(1)} dB`],['Sound speed',`${D.sound_speed[i].toFixed(0)} m/s`],['Battery',`${D.battery[i].toFixed(1)} %`]];
+  $('sensors').innerHTML=S.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+  updateChartCursor(force); renderRace();
+}
+
+// ---------- charts ----------
+function buildChart(){
+  const tm=D.t.map(t=>t/60), alertY=(arr,y)=>arr.map(v=>v?y:null), outY=D.outage.map(v=>v?-10:null);
+  Plotly.newPlot('chart',[
+    {x:tm,y:D.snr,type:'scatter',mode:'lines',line:{color:'#5aa9ff',width:1.3},name:'SNR',hovertemplate:'%{y:.1f} dB<extra></extra>'},
+    {x:tm,y:alertY(D.ts.alert,44),mode:'lines',line:{color:'#ff5a5f',width:8},name:'time-sensitive alert',hoverinfo:'skip'},
+    {x:tm,y:alertY(D.static.alert,39),mode:'lines',line:{color:'#7d8fa8',width:8},name:'static alert',hoverinfo:'skip'},
+    {x:tm,y:outY,mode:'lines',line:{color:'#b0123a',width:8},name:'outage',hoverinfo:'skip'},
+  ],{...PL,showlegend:false,yaxis:{...PL.yaxis,range:[-16,48],title:'SNR (dB)'},xaxis:{...PL.xaxis,type:'linear',title:'minutes',range:[0,tm.at(-1)],dtick:5},
+    shapes:[hl(D.meta.loss_db,'#ff5a5f'),hl(D.meta.degraded_db,'#ffb547'),cursor(idx/60),cover(idx/60,tm.at(-1))],
+    annotations:[{x:0.2,y:44,text:'time-sensitive',showarrow:false,font:{size:10,color:'#ff9a9c'},xanchor:'left',yshift:10},
+                 {x:0.2,y:39,text:'static',showarrow:false,font:{size:10,color:'#9fb0c6'},xanchor:'left',yshift:-12}]},CFGP);
+}
+const hl=(y,c)=>({type:'line',xref:'paper',x0:0,x1:1,y0:y,y1:y,line:{color:c,dash:'dot',width:1}});
+const cursor=x=>({type:'line',x0:x,x1:x,yref:'paper',y0:0,y1:1,line:{color:'#e6f1ff',width:1.5}});
+const cover=(x,end)=>({type:'rect',x0:x,x1:end,yref:'paper',y0:0,y1:1,fillcolor:'rgba(5,15,28,.82)',line:{width:0}}); // hides the future
+let lastCursor=0;
+function updateChartCursor(force){ const now=performance.now(); if(!force&&now-lastCursor<200) return; lastCursor=now;
+  const end=D.t.length/60; Plotly.relayout('chart',{'shapes[2]':cursor(idx/60),'shapes[3]':cover(idx/60,end)}); }
+
+function renderRace(){
+  const ev=D.race.filter(e=>e.t<=idx); const el=$('race');
+  if(!ev.length){ el.innerHTML=`<p class="note">${D.race.length?'No loss yet — keep playing.':'No communication loss in this mission. Try a stronger storm, a deeper dive, more distance (longer mission) or a lower battery.'}</p>`; return; }
+  el.innerHTML=ev.map(e=>{ const a=e.ts??0, b=e.static??0, w=v=>Math.max(2,v/300*100);
+    return `<div class="ev2"><div><b>${(e.t/60).toFixed(1)}</b><br><span class="note">min</span></div><div class="bars">
+      <div style="width:${w(a)}%;background:#ff5a5f"></div><span>time-sensitive: ${e.ts==null?'missed':a+' s before loss'}</span>
+      <div style="width:${w(b)}%;background:#7d8fa8"></div><span>static: ${e.static==null?'missed':b+' s before loss'}</span></div></div>`; }).join('');
+  const gain=ev.reduce((s,e)=>s+((e.ts??0)-(e.static??0)),0)/ev.length;
+  $('race-note').innerHTML = `Average advantage so far: <b style="color:${gain>=0?'#3ddc97':'#ff5a5f'}">${gain>=0?'+':''}${gain.toFixed(0)} s</b> of extra warning.`;
+}
+
+// explainer chart
+(function(){ const t=[...Array(121).keys()].map(k=>k-120);
+  const flat=t.map(k=>15+Math.sin(k/6)*0.8), fall=t.map(k=>15-k*0.05+Math.sin(k/5)*0.6);
+  Plotly.newPlot('explain',[{x:t,y:flat,mode:'lines',line:{color:'#3ddc97',width:2},name:'steady link'},
+    {x:t,y:fall,mode:'lines',line:{color:'#ff5a5f',width:2},name:'falling 3 dB/min'},
+    {x:[0],y:[15],mode:'markers',marker:{size:12,color:'#e6f1ff'},name:'now: both 15 dB'}],
+    {...PL,legend:{orientation:'h',y:1.15,font:{size:11}},xaxis:{...PL.xaxis,type:'linear',title:'seconds (now = 0)'},yaxis:{...PL.yaxis,title:'SNR dB',range:[2,25]},
+     shapes:[hl(5,'#ff5a5f')]},CFGP); })();
+
+// results
+function renderResults(){
+  const R=META.results, S=META.stats;
+  if(S){ $('c-rows').textContent=(S.rows/1e6).toFixed(1)+' M'; $('c-locs').textContent=S.distinct_ocean_locations.toLocaleString();
+    const ev=S.by_split.reduce((s,r)=>s+r.loss_events,0); $('c-events').textContent=ev.toLocaleString();
+    const rows=[['Telemetry rows',S.rows.toLocaleString()],['Missions',S.by_split.reduce((s,r)=>s+r.missions,0).toLocaleString()],
+      ['Real ocean locations',S.distinct_ocean_locations.toLocaleString()],['Missions with ≥1 loss',(S.per_mission.frac_missions_with_loss*100).toFixed(0)+' %'],
+      ['Parquet (raw + features)',(S.parquet_gb.raw+S.parquet_gb.features).toFixed(1)+' GB']];
+    if(META.spark_lr) rows.push(['Spark MLlib full-data training',`${META.spark_lr.train_rows.toLocaleString()} rows in ${META.spark_lr.seconds}s`]);
+    $('bigdata').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join(''); }
+  if(!R){ $('res-sub').textContent='Training still running — results appear here when it finishes.'; return; }
+  $('res-sub').textContent=`${R.test_missions} unseen test missions (${R.test_rows.toLocaleString()} rows). Every threshold tuned to ≤ ${META.config.fa_target} false alarms/hour on validation missions.`;
+  const names=Object.keys(R.results), nice=n=>n.replaceAll('_',' '), col=n=>n.includes('time_sensitive')?'#3ee0cf':n.includes('gbm')||n.includes('spark')?'#5a6f8c':'#7d8fa8';
+  const bar=(el,key)=>Plotly.newPlot(el,[{x:names.map(nice),y:names.map(n=>R.results[n][key]),type:'bar',marker:{color:names.map(col)},
+    text:names.map(n=>R.results[n][key].toFixed(0)),textposition:'outside',hoverinfo:'skip'}],{...PL,margin:{l:40,r:10,t:20,b:90}},CFGP);
+  bar('leadchart','mean_lead_s'); bar('warnchart','warned_30s_pct');
+  const cols=[['mean_lead_s','mean lead (s)',0],['median_lead_s','median lead (s)',0],['warned_pct','warned %',0],['warned_30s_pct','≥30 s %',0],['false_alarms_per_h','false alarms/h',2],['macro_f1','macro F1',3],['recall_high_risk','recall (high risk)',3],['precision_high_risk','precision (high risk)',3]];
+  $('restable').innerHTML=`<tr><th>model</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>`+
+    names.map(n=>`<tr class="${n.includes('time_sensitive')?'hl':''}"><td>${nice(n)}</td>${cols.map(c=>`<td>${R.results[n][c[0]].toFixed(c[2])}</td>`).join('')}</tr>`).join('');
+  const pair=(a,b)=>R.results[a]&&R.results[b]?R.results[a].mean_lead_s-R.results[b].mean_lead_s:null;
+  const g=pair('knn_time_sensitive','knn_static'); if(g!=null){ $('c-lead').textContent=(g>=0?'+':'')+g.toFixed(0)+' s'; $('c-lead-l').textContent='mean extra warning, time-sensitive vs static KNN'; }
+  const A=META.analysis;
+  if(A){ $('analysis-wrap').style.display='';
+    const nm={ship:'Ship passing',storm:'Storm building',thermocline:'Thermocline / refraction',low_battery:'Low battery',range_fading:'Range / fading'};
+    const f=v=>v==null?'—':v.toFixed(0);
+    $('bycause').innerHTML='<tr><th>cause</th><th>losses</th><th>KNN static</th><th>KNN time-sens.</th><th>SVM static</th><th>SVM time-sens.</th></tr>'+
+      A.by_cause.map(r=>`<tr><td>${nm[r.cause]||r.cause}</td><td>${r.events}</td><td>${f(r.knn_static_mean_lead)} s</td><td><b>${f(r.knn_time_sensitive_mean_lead)} s</b></td><td>${f(r.svm_static_mean_lead)} s</td><td><b>${f(r.svm_time_sensitive_mean_lead)} s</b></td></tr>`).join('');
+    const B=A.bootstrap_time_sensitive_minus_static, lab={knn:'KNN',svm:'SVM',gbm:'GBM (trend vs snapshot features)'};
+    $('boot').innerHTML='<tr><th>time-sensitive − static</th><th>extra warning</th><th>95 % CI</th></tr>'+
+      Object.entries(B).map(([k,v])=>`<tr><td>${lab[k]||k}</td><td><b>${v.mean_diff_s>=0?'+':''}${v.mean_diff_s.toFixed(0)} s</b></td><td>${v.ci95[0].toFixed(0)} … ${v.ci95[1].toFixed(0)} s</td></tr>`).join('');
+    const L=A.latency_ms_per_sample;
+    $('latency').innerHTML='<tr><th>per 1 Hz sample</th><th>latency</th></tr>'+Object.entries(L).map(([k,v])=>`<tr><td>${k.replace('_ms','').replaceAll('_',' ')}</td><td>${v.toFixed(2)} ms</td></tr>`).join('');
+  }
+  if(META.grid){ $('ablation').innerHTML='<tr><th>config</th><th>α</th><th>γ</th><th>mean lead (s)</th><th>≥30 s %</th><th>false alarms/h</th></tr>'+
+    META.grid.map(r=>`<tr><td>${nice(r.model)}</td><td>${r.alpha}</td><td>${r.gamma??'—'}</td><td>${r.mean_lead_s.toFixed(0)}</td><td>${r.warned_30s_pct.toFixed(0)}</td><td>${r.false_alarms_per_h.toFixed(2)}</td></tr>`).join(''); }
+}
+
+// ---------- loop ----------
+function loop(now){
+  if(D&&playing){ const dt=(now-last)/1000; last=now; fidx=Math.min(D.t.length-1, fidx+dt*+$('speed').value); idx=Math.floor(fidx);
+    if(idx>=D.t.length-1){ playing=false; $('play').textContent='▶'; } render(false); } else last=now;
+  drawSea(now); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+// ?autorun        -> launch the default mission immediately and play
+// ?autorun&t=1800 -> launch, jump to second 1800 and pause (good for screenshots / slides)
+const Q=new URLSearchParams(location.search);
+loadMeta().then(async()=>{ if(Q.has('autorun')){ await launch();
+  if(Q.has('t')){ playing=false; $('play').textContent='▶'; idx=fidx=Math.min(D.t.length-1,+Q.get('t')); render(true); } } });
+</script>
+</body>
+</html>
