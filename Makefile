@@ -17,6 +17,7 @@ data:             ## Spark: simulate missions, then features + labels
 train:            ## Spark MLlib full-data baseline, then all models + evaluation
 	$(PY) scripts/s04_spark_lr.py
 	$(PY) scripts/s05_train_evaluate.py
+	$(PY) scripts/s06_analysis.py
 
 web:              ## main demo: http://localhost:8000
 	.venv/bin/uvicorn app.server:app --port 8000

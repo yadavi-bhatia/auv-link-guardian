@@ -1,0 +1,100 @@
+{
+  "by_cause": [
+    {
+      "cause": "ship",
+      "events": 125,
+      "knn_time_sensitive_warned_pct": 76.8,
+      "knn_time_sensitive_mean_lead": 55.112,
+      "knn_static_warned_pct": 32.0,
+      "knn_static_mean_lead": 17.0,
+      "svm_time_sensitive_warned_pct": 89.60000000000001,
+      "svm_time_sensitive_mean_lead": 57.216,
+      "svm_static_warned_pct": 32.800000000000004,
+      "svm_static_mean_lead": 18.312
+    },
+    {
+      "cause": "storm",
+      "events": 124,
+      "knn_time_sensitive_warned_pct": 44.354838709677416,
+      "knn_time_sensitive_mean_lead": 59.806451612903224,
+      "knn_static_warned_pct": 34.67741935483871,
+      "knn_static_mean_lead": 50.935483870967744,
+      "svm_time_sensitive_warned_pct": 52.41935483870967,
+      "svm_time_sensitive_mean_lead": 62.483870967741936,
+      "svm_static_warned_pct": 26.61290322580645,
+      "svm_static_mean_lead": 26.556451612903224
+    },
+    {
+      "cause": "thermocline",
+      "events": 13,
+      "knn_time_sensitive_warned_pct": 23.076923076923077,
+      "knn_time_sensitive_mean_lead": 18.615384615384617,
+      "knn_static_warned_pct": 15.384615384615385,
+      "knn_static_mean_lead": 9.923076923076923,
+      "svm_time_sensitive_warned_pct": 53.84615384615385,
+      "svm_time_sensitive_mean_lead": 44.0,
+      "svm_static_warned_pct": 0.0,
+      "svm_static_mean_lead": 0.0
+    },
+    {
+      "cause": "low_battery",
+      "events": 115,
+      "knn_time_sensitive_warned_pct": 40.869565217391305,
+      "knn_time_sensitive_mean_lead": 56.47826086956522,
+      "knn_static_warned_pct": 30.434782608695656,
+      "knn_static_mean_lead": 50.947826086956525,
+      "svm_time_sensitive_warned_pct": 41.73913043478261,
+      "svm_time_sensitive_mean_lead": 57.947826086956525,
+      "svm_static_warned_pct": 19.130434782608695,
+      "svm_static_mean_lead": 33.13913043478261
+    },
+    {
+      "cause": "range_fading",
+      "events": 39,
+      "knn_time_sensitive_warned_pct": 28.205128205128204,
+      "knn_time_sensitive_mean_lead": 26.384615384615383,
+      "knn_static_warned_pct": 33.33333333333333,
+      "knn_static_mean_lead": 36.12820512820513,
+      "svm_time_sensitive_warned_pct": 38.46153846153847,
+      "svm_time_sensitive_mean_lead": 20.05128205128205,
+      "svm_static_warned_pct": 15.384615384615385,
+      "svm_static_mean_lead": 17.333333333333332
+    }
+  ],
+  "bootstrap_time_sensitive_minus_static": {
+    "knn": {
+      "mean_diff_s": 14.983173076923077,
+      "ci95": [
+        5.432066659266249,
+        24.35881226533166
+      ],
+      "events": 416,
+      "p_diff_le_0": 0.0005
+    },
+    "svm": {
+      "mean_diff_s": 30.88701923076923,
+      "ci95": [
+        24.476232766857766,
+        37.952965542647604
+      ],
+      "events": 416,
+      "p_diff_le_0": 0.0
+    },
+    "gbm": {
+      "mean_diff_s": 43.80048076923077,
+      "ci95": [
+        35.88222182849043,
+        52.284372900108906
+      ],
+      "events": 416,
+      "p_diff_le_0": 0.0
+    }
+  },
+  "latency_ms_per_sample": {
+    "features_ms": 11.721760819200426,
+    "knn_time_sensitive_ms": 0.8335391606669873,
+    "knn_static_ms": 0.7901833392679691,
+    "svm_time_sensitive_ms": 0.9509925008751452,
+    "svm_static_ms": 0.833397499518469
+  }
+}

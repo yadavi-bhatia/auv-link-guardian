@@ -277,7 +277,7 @@ footer{color:var(--muted);font-size:13px;padding:30px 0 50px;border-top:1px soli
       <p class="note">α = weight on the current state vs the trend (α = 1 is a static model). γ = urgency weighting of KNN votes.</p></div>
     <div class="grid2" id="analysis-wrap" style="display:none">
       <div class="panel" style="overflow-x:auto"><div class="label">Which losses can be predicted? (test missions, by cause)</div><table id="bycause"></table>
-        <p class="note">Sudden events (a ship passing close by, deep fades) give little warning to any model; slow ones (storms building, range, battery) are where trend-awareness pays off.</p></div>
+        <p class="note">Approaching ships and building storms raise noise over minutes, which is exactly what the trend block sees: warnings jump from ~17 s to ~55 s for ships. Random deep fades at long range stay hard for every model; that is the honest ceiling of the approach.</p></div>
       <div class="panel"><div class="label">Is the gain real? Is it real-time?</div><table id="boot"></table>
         <p class="note">95 % confidence intervals from a paired bootstrap over whole test missions (2,000 resamples).</p>
         <table id="latency" style="margin-top:10px"></table></div>
@@ -465,7 +465,7 @@ const cursor=x=>({type:'line',x0:x,x1:x,yref:'paper',y0:0,y1:1,line:{color:'#e6f
 const cover=(x,end)=>({type:'rect',x0:x,x1:end,yref:'paper',y0:0,y1:1,fillcolor:'rgba(5,15,28,.82)',line:{width:0}}); // hides the future
 let lastCursor=0;
 function updateChartCursor(force){ const now=performance.now(); if(!force&&now-lastCursor<200) return; lastCursor=now;
-  const end=D.t.length/60; Plotly.relayout('chart',{'shapes[2]':cursor(idx/60),'shapes[3]':cover(idx/60,end)}); }
+  const end=(D.t.length-1)/60; Plotly.relayout('chart',{shapes:[hl(D.meta.loss_db,'#ff5a5f'),hl(D.meta.degraded_db,'#ffb547'),cursor(idx/60),cover(idx/60,end)]}); }
 
 function renderRace(){
   const ev=D.race.filter(e=>e.t<=idx); const el=$('race');
