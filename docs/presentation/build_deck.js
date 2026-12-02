@@ -444,8 +444,41 @@ const chartBase = () => ({
   });
   s.addNotes("Why it works. Ablation: moving alpha from 1 (static) to 0.6 adds 13 s for KNN and 21 s for SVM on validation. The tree model is the best overall, but it gets its strength from the same trend features: it loses 44 s without them. So our key finding is that the rate of deterioration matters, for every model family. By cause: approaching ships and building storms raise noise over minutes, which the trend sees early. Random deep fades at long range remain unpredictable. Inference is real-time.");
 
-  // ================================================================== 12. DEMO + CONCLUSION
+  // ================================================================== PARAMETERS
   pres.addSection({ title: "Demo and Conclusion" });
+  s = pres.addSlide({ masterName: "Content Dark", sectionTitle: "Demo and Conclusion" });
+  s.addText("Parameters you can set, and their effect", { placeholder: "title" });
+  const ptab = (rows, head) => [head.map((h) => ({ text: h, options: { bold: true, fontSize: 10.5, color: MUTED, fill: { color: "081627" } } })),
+    ...rows.map((r) => r.map((c, j) => ({ text: c, options: { fontSize: j === 2 ? 10.5 : 11, bold: j === 0, color: j === 0 ? HEX.accent1 : "E6F1FF", fill: { color: PANEL } } })))];
+  txt(s, "DEMO CONTROLS (LIVE IN THE APP)", { x: 0.6, y: 1.35, w: 6, h: 0.3, fontSize: 12, bold: true, color: C.accent1, charSpacing: 2, objectName: "p-demo-label" });
+  s.addTable(ptab([
+    ["Ocean location", "5 seas", "Real NOAA profile → sound speed, thermocline depth and strength"],
+    ["Storm", "start 0–55 min", "Wind +6–15 m/s over 10–25 min → noise rises, SNR slides slowly"],
+    ["Ship overhead", "0–60 min", "Noise bump of 5–22 dB around closest approach"],
+    ["Dive", "0–55 min, 100–1000 m", "Crossing the thermocline bends sound (up to −12 dB)"],
+    ["Sensor dropout", "40 s, 1–55 min", "Missing readings held at last value: robustness test"],
+    ["Battery", "10–100 %", "< 30 % weakens transmitter; decides RETURN vs RELAY"],
+    ["Mission length", "15–60 min", "Longer → further out → more range losses"],
+    ["Model family", "KNN / SVM", "Which time-sensitive vs static pair runs"],
+    ["Seed", "any number", "Changes track, weather, ships; same seed = same mission"],
+  ], ["Control", "Range", "Effect"]), { x: 0.6, y: 1.7, w: 6.15, colW: [1.35, 1.45, 3.35], rowH: 0.47, valign: "middle",
+    border: { type: "solid", color: GRID, pt: 0.75 }, objectName: "p-demo-table" });
+  txt(s, "MODEL AND PIPELINE SETTINGS (FIXED IN TRAINING)", { x: 6.95, y: 1.35, w: 5.8, h: 0.3, fontSize: 12, bold: true, color: C.accent1, charSpacing: 2, objectName: "p-model-label" });
+  s.addTable(ptab([
+    ["α state vs trend", "0.6", "1 = static; 0.6 best; 0.4 overweights trend"],
+    ["γ KNN urgency", "0", "Helped only at α = 0.4, so switched off"],
+    ["k neighbours", "50", "More = smoother but blurrier and slower"],
+    ["Fourier features", "400 + 400", "More = closer to exact kernel SVM, slower"],
+    ["False-alarm budget", "≤ 0.5 / h", "Looser = earlier warnings, more false alarms"],
+    ["Alert persistence", "3 s", "Longer = fewer flickers, later warnings"],
+    ["Loss definition", "< 5 dB, ≥ 10 s", "What counts as a lost link"],
+    ["Horizons", "60 s / 180 s", "Longer = earlier but harder to predict"],
+    ["Missions", "8,000", "28.8 M rows; one value scales to a cluster"],
+  ], ["Setting", "Value", "Effect of changing it"]), { x: 6.95, y: 1.7, w: 5.8, colW: [1.6, 1.15, 3.05], rowH: 0.47, valign: "middle",
+    border: { type: "solid", color: GRID, pt: 0.75 }, objectName: "p-model-table" });
+  s.addNotes("Two kinds of parameters. Left: what we change live in the demo to create a mission: location (real ocean profile), storm, ship, dive, sensor dropout, battery, length, model family and seed. Storms and ships build up over minutes, which is where the time-sensitive model gains most; battery also drives the return-or-relay decision. Right: settings fixed during training. Alpha is the key one: 1 is the static model, 0.6 was best. The false-alarm budget is the operator's trade-off: allow more false alarms and every model warns earlier. Playback speed and the 45 s dashboard alert hold are display only.");
+
+  // ================================================================== 12. DEMO + CONCLUSION
   s = pres.addSlide({ masterName: "Content Dark", sectionTitle: "Demo and Conclusion" });
   s.addText("Live demo and conclusion", { placeholder: "title" });
   s.addImage({ path: "img/demo_moment.png", x: 0.6, y: 1.45, w: 6.9, h: 6.9 * 475 / 1078, objectName: "demo-img",
