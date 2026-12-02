@@ -805,5 +805,7 @@ if __name__ == "__main__":
         fill_toc(d, a.pages.split(","))
     start_body_section(d)
     write(Report(d))
+    d.core_properties.title = FULL_TITLE
+    d.core_properties.author = ", ".join(n for n, _ in STUDENTS)
     d.save(str(OUT))
     print("written", OUT)
