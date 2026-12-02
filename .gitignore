@@ -14,3 +14,4 @@ metastore_db/
 derby.log
 .DS_Store
 reports/*.log
+.video-tmp/

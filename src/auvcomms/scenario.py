@@ -20,6 +20,7 @@ LOCATIONS = {
     "med": ("Mediterranean", "Salty and warm at depth", 35.5, 18.5),
 }
 CFG = config.load()
+HOLD_S = 45  # alert hold on the dashboard (bursts of the raw alert are ~15-40 s apart)
 
 
 @lru_cache(maxsize=1)
@@ -63,8 +64,11 @@ def run(location="arabian", seed=3, minutes=45, battery=70, storm_min=15, ship_m
             s, ttl = mdl.scores(df, return_ttl=True)
         else:
             s, ttl = mdl.scores(df), np.full(len(df), np.inf)
-        pred = np.where(s[:, 2] >= th, 2, np.argmax(s[:, :2], 1))
         alert = _persistent(s[:, 2] >= th, CFG["model"]["alert_persistence_s"])
+        # dashboard shows HIGH LOSS RISK while an alert fired within the last HOLD_S seconds (no red/amber flicker);
+        # metrics in reports/ use the raw alerts, so this changes only what the operator sees
+        held = np.convolve(alert.astype(int), np.ones(HOLD_S, int), "full")[: len(alert)] > 0
+        pred = np.where(held, 2, np.argmax(s[:, :2], 1))
         out[role] = {"name": name, "pred": pred.tolist(), "alert": alert.astype(int).tolist(), "ttl": _r(ttl, 0)}
 
     rows = df.to_dict("records")

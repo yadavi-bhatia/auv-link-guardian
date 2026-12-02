@@ -70,6 +70,9 @@ make test                        # unit tests: physics, causality, labels
 Lower `data.n_missions` in `config.yaml` for a faster run. `AUV_N_MISSIONS=64 make data` gives a smoke test.
 
 ## Demo script (5 minutes)
+Full presenter guide with talk track, viva Q&A and glossary: **[docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)**.
+Backup video: `docs/demo_backup.mp4`, re-recorded with `.venv/bin/python scripts/record_demo.py` while `make web` is running.
+
 1. Run `make web` and open http://localhost:8000. In **Mission control**, pick *Arabian Sea*, leave *Storm builds up* on and press **Launch mission**.
 2. Watch the SNR fall as the wind noise rises. The time-sensitive model turns **red**, shows a
    countdown and recommends **DEPLOY RELAY**, while the static model is still amber or green.
