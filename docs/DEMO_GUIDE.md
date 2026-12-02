@@ -1,7 +1,7 @@
 # Presenter guide: AUV Link Guardian
 
 Everything you need to present, demo and defend the project.
-Backup video: `docs/demo_backup.mp4` (2 min 38 s, captioned, recorded from the real app).
+Backup video: `docs/demo_backup.mp4` (4 min 24 s, spoken narration + captions, recorded from the real app).
 
 ---
 
